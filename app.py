@@ -237,11 +237,12 @@ elif mode == "Idea Generator 💡":
 
 elif mode == "Image Generator 🎨":
     st.title("AI Image Generator 🎨")
-    st.write("Describe an image or background graphic for your print project (1 image per click).")
+    st.write("Describe an image or background graphic for your print project, then ask for follow-up tweaks.")
 
+    # Step 1: Initial image prompt
     img_prompt = st.text_input(
-        "What would you like to create?",
-        placeholder="e.g., A bold retro pizza slice illustration on a cream background"
+        "1. Describe what you want to create:",
+        placeholder="e.g., A simple 6x4 postcard for ABC Plumbing with phone number 858-278-3151"
     )
 
     if st.button("✨ Generate Image") and img_prompt:
@@ -259,18 +260,62 @@ elif mode == "Image Generator 🎨":
                         break
 
                 if image_bytes:
-                    generated_img = Image.open(io.BytesIO(image_bytes))
-                    st.image(generated_img, caption=img_prompt)
-                    st.download_button(
-                        label="📥 Download PNG",
-                        data=image_bytes,
-                        file_name="AnyBudget_AI_Image.png",
-                        mime="image/png",
-                    )
+                    st.session_state.generated_image_bytes = image_bytes
+                    st.session_state.generated_image_caption = img_prompt
                 else:
                     st.warning("No image was returned. Try describing the scene a bit more clearly.")
             except Exception as e:
                 st.error(f"Error generating image: {e}")
+
+    # Step 2: Show the saved image + ask what other changes the user wants
+    if "generated_image_bytes" in st.session_state:
+        current_img = Image.open(io.BytesIO(st.session_state.generated_image_bytes))
+        st.image(current_img, caption=st.session_state.get("generated_image_caption", ""))
+
+        st.download_button(
+            label="📥 Download PNG",
+            data=st.session_state.generated_image_bytes,
+            file_name="AnyBudget_AI_Image.png",
+            mime="image/png",
+        )
+
+        st.markdown("---")
+        edit_prompt = st.text_input(
+            "What other changes would you like to make to this image?",
+            placeholder="e.g., Change the phone number to 858-278-3151, or make the background navy blue"
+        )
+
+        col1, col2 = st.columns([1, 1])
+        with col1:
+            if st.button("🔄 Apply Changes") and edit_prompt:
+                with st.spinner("Updating your image..."):
+                    try:
+                        img_client = genai_img.Client(api_key=api_key)
+                        result = img_client.models.generate_content(
+                            model="gemini-nano-banana-3",
+                            contents=[current_img, edit_prompt],
+                        )
+                        new_bytes = None
+                        for part in result.candidates[0].content.parts:
+                            if part.inline_data is not None:
+                                new_bytes = part.inline_data.data
+                                break
+
+                        if new_bytes:
+                            st.session_state.generated_image_bytes = new_bytes
+                            st.session_state.generated_image_caption = edit_prompt
+                            st.rerun()
+                        else:
+                            st.warning("Could not apply that edit. Try phrasing the change differently.")
+                    except Exception as e:
+                        st.error(f"Error updating image: {e}")
+
+        with col2:
+            if st.button("🗑️ Start Over"):
+                del st.session_state.generated_image_bytes
+                if "generated_image_caption" in st.session_state:
+                    del st.session_state.generated_image_caption
+                st.rerun()
 
     st.stop()
 
