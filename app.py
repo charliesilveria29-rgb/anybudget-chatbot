@@ -73,7 +73,6 @@ Definition of Sides:
 - 4/4 means Full Color Front, Full Color Back.
 """
 
-
 # --- SIDEBAR NAVIGATION ---
 with st.sidebar:
     st.markdown("[🔙 Return to anybudget.com](https://www.anybudget.com)")  # <-- Add this line here
@@ -81,7 +80,7 @@ with st.sidebar:
     st.write("Choose your assistant:")
     
     # Kept the fix for the red text warning
- mode = st.radio(
+    mode = st.radio(
     "Select Tool",
     [
         "Print Expert (Chat)",
