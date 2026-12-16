@@ -40,6 +40,7 @@ genai.configure(api_key=api_key)
 
 # 3. Dynamic Date
 today = datetime.date.today()
+ACTIVE_MODEL = "gemini-3.5-flash-lite"
 
 # ==========================================
 # PRICING DATA
@@ -86,7 +87,7 @@ with st.sidebar:
     )
     
     st.markdown("---")
-    st.caption(f"Powered by Gemini 2.5 • {today.year}")
+    st.caption(f"Powered by Gemini 3.5-flash-lite • {today.year}")
 
 # --- APP LOGIC ---
 
@@ -234,7 +235,7 @@ st.title(page_title)
 
 # Initialize the Model
 model = genai.GenerativeModel(
-    model_name="gemini-2.5-flash", 
+    model_name=ACTIVE_MODEL, 
     system_instruction=system_instruction
 )
 
