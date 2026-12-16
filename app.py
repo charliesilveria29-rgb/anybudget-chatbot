@@ -3,7 +3,9 @@ import google.generativeai as genai
 import os
 import datetime
 from st_copy_to_clipboard import st_copy_to_clipboard  # <--- Add this line!
-
+from google import genai as genai_img
+from PIL import Image
+import io
 # 1. Configure the Page
 st.set_page_config(page_title="Any Budget Ai", page_icon="💡", layout="wide")
 
@@ -79,12 +81,18 @@ with st.sidebar:
     st.write("Choose your assistant:")
     
     # Kept the fix for the red text warning
-    mode = st.radio(
-        "Select Tool",
-        ["Print Expert (Chat)", "Marketing Copywriter ✍️", "Print School 🎓", "Idea Generator 💡"],
-        index=0,
-        label_visibility="collapsed"
-    )
+ mode = st.radio(
+    "Select Tool",
+    [
+        "Print Expert (Chat)",
+        "Marketing Copywriter ✍️",
+        "Print School 🎓",
+        "Idea Generator 💡",
+        "Image Generator 🎨",
+    ],
+    index=0,
+    label_visibility="collapsed"
+)
     
     st.markdown("---")
     st.caption(f"Powered by Gemini 3.5-flash-lite • {today.year}")
@@ -227,6 +235,45 @@ elif mode == "Idea Generator 💡":
     Explain WHY they need them.
     """
     initial_msg = "What kind of business do you have? (e.g., 'Coffee Shop', 'Real Estate')"
+
+elif mode == "Image Generator 🎨":
+    st.title("AI Image Generator 🎨")
+    st.write("Describe an image or background graphic for your print project (1 image per click).")
+
+    img_prompt = st.text_input(
+        "What would you like to create?",
+        placeholder="e.g., A bold retro pizza slice illustration on a cream background"
+    )
+
+    if st.button("✨ Generate Image") and img_prompt:
+        with st.spinner("Creating your image with Nano Banana 3..."):
+            try:
+                img_client = genai_img.Client(api_key=api_key)
+                result = img_client.models.generate_content(
+                    model="gemini-nano-banana-3",
+                    contents=img_prompt,
+                )
+                image_bytes = None
+                for part in result.candidates[0].content.parts:
+                    if part.inline_data is not None:
+                        image_bytes = part.inline_data.data
+                        break
+
+                if image_bytes:
+                    generated_img = Image.open(io.BytesIO(image_bytes))
+                    st.image(generated_img, caption=img_prompt)
+                    st.download_button(
+                        label="📥 Download PNG",
+                        data=image_bytes,
+                        file_name="AnyBudget_AI_Image.png",
+                        mime="image/png",
+                    )
+                else:
+                    st.warning("No image was returned. Try describing the scene a bit more clearly.")
+            except Exception as e:
+                st.error(f"Error generating image: {e}")
+
+    st.stop()
 
 # ==========================================
 # CHAT INTERFACE
